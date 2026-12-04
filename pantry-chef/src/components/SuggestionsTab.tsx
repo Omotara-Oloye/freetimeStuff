@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ALLERGENS } from '../data/allergens';
 import { fitsDiet, mealTarget, scoreRecipe, sumNutrition, type Suggestion } from '../lib/match';
 import type { Goals, MealType, Nutrition, PantryItem, PlannedMeal, Recipe } from '../types';
 
@@ -69,6 +70,11 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         </span>
         <span className={s.fit >= 0.75 ? 'pill good' : s.fit >= 0.5 ? 'pill' : 'pill warn'}>Goal fit {pct(s.fit)}</span>
         {s.useSoon.length > 0 && <span className="pill warn">Uses expiring: {s.useSoon.map((i) => i.name.toLowerCase()).join(', ')}</span>}
+        {s.swaps.map((sw) => (
+          <span key={sw.from} className="pill info" title={`Swapped because of: ${sw.reason}`}>
+            Swap: {sw.from} → {sw.to}
+          </span>
+        ))}
       </div>
 
       <Macros n={recipe.nutrition} />
@@ -90,6 +96,11 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         {s.optional.map(({ ingredient, item }) => (
           <li key={ingredient.name} className={item ? 'have optional' : 'optional'}>
             {item ? '✓' : '○'} {ingredient.name} <span className="muted">(optional)</span>
+          </li>
+        ))}
+        {s.skipped.map(({ name, reason }) => (
+          <li key={name} className="skipped">
+            ⊘ <s>{name}</s> <span className="muted">(skip: {reason})</span>
           </li>
         ))}
       </ul>
@@ -154,6 +165,10 @@ export default function SuggestionsTab({ recipes, inventory, goals, todaysPlan, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipes, inventory, goals, meal, maxMissing, sort, query, todaysPlan]);
 
+  const avoiding = [
+    ...ALLERGENS.filter((a) => goals.allergies.includes(a.id)).map((a) => a.label.toLowerCase()),
+    ...goals.avoid,
+  ];
   const readyCount = suggestions.filter((s) => s.missing.length === 0).length;
 
   return (
@@ -189,7 +204,8 @@ export default function SuggestionsTab({ recipes, inventory, goals, todaysPlan, 
           <p className="muted small">
             Based on what's left of your daily goals across {Math.max(1, goals.mealsPerDay - planned.length)} remaining
             meal{goals.mealsPerDay - planned.length === 1 ? '' : 's'} · focus: {goals.focus.replace('-', ' ')}
-            {goals.diet !== 'any' ? ` · ${goals.diet}` : ''}. <button className="link" onClick={() => goTo('goals')}>Edit goals</button>
+            {goals.diet !== 'any' ? ` · ${goals.diet}` : ''}
+            {avoiding.length > 0 ? ` · avoiding: ${avoiding.join(', ')}` : ''}. <button className="link" onClick={() => goTo('goals')}>Edit goals</button>
           </p>
         </section>
       </div>
@@ -231,7 +247,7 @@ export default function SuggestionsTab({ recipes, inventory, goals, todaysPlan, 
 
       {suggestions.length === 0 ? (
         <div className="card empty">
-          <p>No recipes match. Try allowing more missing items, a different meal, or loosening diet filters.</p>
+          <p>No recipes match. Try allowing more missing items, a different meal, or loosening diet, allergy or avoid-list filters.</p>
         </div>
       ) : (
         <div className="recipes">

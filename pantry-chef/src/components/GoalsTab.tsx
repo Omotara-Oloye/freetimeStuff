@@ -1,5 +1,7 @@
+import { useState } from 'react';
+import { ALLERGENS } from '../data/allergens';
 import { GOAL_PRESETS } from '../data/defaults';
-import type { Focus, Goals } from '../types';
+import type { Allergen, Focus, Goals } from '../types';
 
 interface Props {
   goals: Goals;
@@ -31,6 +33,18 @@ export default function GoalsTab({ goals, setGoals, onDone }: Props) {
       </div>
     </label>
   );
+
+  const [avoidText, setAvoidText] = useState('');
+  const toggleAllergy = (id: Allergen) =>
+    setGoals((g) => ({ ...g, allergies: g.allergies.includes(id) ? g.allergies.filter((a) => a !== id) : [...g.allergies, id] }));
+  const addAvoid = (e: React.FormEvent) => {
+    e.preventDefault();
+    const terms = avoidText.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+    if (terms.length === 0) return;
+    setGoals((g) => ({ ...g, avoid: [...g.avoid, ...terms.filter((t, i) => !g.avoid.includes(t) && terms.indexOf(t) === i)] }));
+    setAvoidText('');
+  };
+  const removeAvoid = (term: string) => setGoals((g) => ({ ...g, avoid: g.avoid.filter((t) => t !== term) }));
 
   const macroCalories = goals.protein * 4 + goals.carbs * 4 + goals.fat * 9;
 
@@ -76,10 +90,10 @@ export default function GoalsTab({ goals, setGoals, onDone }: Props) {
       </section>
 
       <section className="card">
-        <h2>Diet &amp; preferences</h2>
+        <h2>Diet</h2>
         <div className="row wrap">
           <label className="field">
-            <span>Diet</span>
+            <span>Eating style</span>
             <select value={goals.diet} onChange={(e) => set('diet', e.target.value as Goals['diet'])}>
               <option value="any">No restriction</option>
               <option value="vegetarian">Vegetarian</option>
@@ -87,21 +101,55 @@ export default function GoalsTab({ goals, setGoals, onDone }: Props) {
               <option value="pescatarian">Pescatarian</option>
             </select>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={goals.glutenFree} onChange={(e) => set('glutenFree', e.target.checked)} /> Gluten-free
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={goals.dairyFree} onChange={(e) => set('dairyFree', e.target.checked)} /> Dairy-free
-          </label>
         </div>
-        <label className="field">
-          <span>Never suggest recipes with (allergies, dislikes — comma separated)</span>
-          <input placeholder="e.g. shrimp, peanut butter, mushrooms" value={goals.exclude} onChange={(e) => set('exclude', e.target.value)} />
-        </label>
         <label className="check">
           <input type="checkbox" checked={goals.assumeStaples} onChange={(e) => set('assumeStaples', e.target.checked)} />
           Assume I always have salt, pepper, cooking oil and water
         </label>
+      </section>
+
+      <section className="card">
+        <h2>Allergies &amp; intolerances</h2>
+        <p className="muted small">
+          Recipes that need these are hidden. When a recipe allows a safe swap (like tamari instead of soy sauce for gluten), it's
+          used instead, and optional ingredients you can't have are marked "skip". Always check product labels.
+        </p>
+        <div className="chips">
+          {ALLERGENS.map((a) => {
+            const on = goals.allergies.includes(a.id);
+            return (
+              <button key={a.id} className={on ? 'chip active' : 'chip'} aria-pressed={on} onClick={() => toggleAllergy(a.id)}>
+                {on ? '✓ ' : ''}
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Avoid list</h2>
+        <p className="muted small">Foods you don't eat or don't like. Recipes that need them are hidden.</p>
+        <form className="row" onSubmit={addAvoid}>
+          <input
+            className="grow"
+            aria-label="Food to avoid"
+            placeholder="e.g. mushrooms, cilantro, pork"
+            value={avoidText}
+            onChange={(e) => setAvoidText(e.target.value)}
+          />
+          <button className="secondary" type="submit">Add</button>
+        </form>
+        {goals.avoid.length > 0 && (
+          <div className="chips">
+            {goals.avoid.map((term) => (
+              <span key={term} className="chip removable">
+                {term}
+                <button className="icon" onClick={() => removeAvoid(term)} aria-label={`Remove ${term} from avoid list`}>×</button>
+              </span>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="footer-actions">

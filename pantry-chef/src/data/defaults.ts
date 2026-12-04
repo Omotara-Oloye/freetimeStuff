@@ -7,10 +7,9 @@ export const DEFAULT_GOALS: Goals = {
   fat: 65,
   mealsPerDay: 3,
   diet: 'any',
-  glutenFree: false,
-  dairyFree: false,
   focus: 'balanced',
-  exclude: '',
+  allergies: [],
+  avoid: [],
   assumeStaples: true,
 };
 

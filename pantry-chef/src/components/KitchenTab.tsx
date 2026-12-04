@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { SAMPLE_KITCHEN } from '../data/defaults';
 import { RECIPES } from '../data/recipes';
 import { guessLocation } from '../lib/locations';
-import { daysUntil } from '../lib/match';
+import { avoidReason, daysUntil } from '../lib/match';
 import { uid } from '../lib/storage';
-import type { Location, PantryItem, ShoppingItem } from '../types';
+import type { Goals, Location, PantryItem, ShoppingItem } from '../types';
 
 const LOCATIONS: { id: Location; label: string; icon: string }[] = [
   { id: 'fridge', label: 'Fridge', icon: '🧊' },
@@ -14,6 +14,7 @@ const LOCATIONS: { id: Location; label: string; icon: string }[] = [
 
 interface Props {
   inventory: PantryItem[];
+  goals: Goals;
   setInventory: (fn: (items: PantryItem[]) => PantryItem[]) => void;
   shopping: ShoppingItem[];
   setShopping: (fn: (items: ShoppingItem[]) => ShoppingItem[]) => void;
@@ -29,7 +30,13 @@ function ExpiryTag({ date }: { date?: string }) {
   return <span className="tag muted">{days}d</span>;
 }
 
-export default function KitchenTab({ inventory, setInventory, shopping, setShopping, onDone }: Props) {
+function ConflictTag({ reason }: { reason?: string }) {
+  if (!reason) return null;
+  const label = reason === 'avoid list' ? 'on avoid list' : `contains ${reason.toLowerCase()}`;
+  return <span className="tag danger" title="Won't be used in suggestions">{label}</span>;
+}
+
+export default function KitchenTab({ inventory, goals, setInventory, shopping, setShopping, onDone }: Props) {
   const [name, setName] = useState('');
   const [location, setLocation] = useState<Location>('fridge');
   const [locationTouched, setLocationTouched] = useState(false);
@@ -140,6 +147,7 @@ export default function KitchenTab({ inventory, setInventory, shopping, setShopp
                       <span className="item-name">{item.name}</span>
                       {item.quantity && <span className="muted small">{item.quantity}</span>}
                       <ExpiryTag date={item.expires} />
+                      <ConflictTag reason={avoidReason(item.name, goals)} />
                     </div>
                     <div className="item-actions">
                       <select

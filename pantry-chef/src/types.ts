@@ -1,6 +1,7 @@
 export type Location = 'fridge' | 'freezer' | 'pantry';
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type Diet = 'vegetarian' | 'vegan' | 'pescatarian' | 'gluten-free' | 'dairy-free';
+export type Allergen = 'dairy' | 'egg' | 'peanut' | 'tree-nut' | 'soy' | 'gluten' | 'fish' | 'shellfish' | 'sesame';
 export type Focus = 'balanced' | 'high-protein' | 'low-carb' | 'low-calorie';
 
 export interface PantryItem {
@@ -43,10 +44,9 @@ export interface Goals {
   fat: number;
   mealsPerDay: number;
   diet: 'any' | 'vegetarian' | 'vegan' | 'pescatarian';
-  glutenFree: boolean;
-  dairyFree: boolean;
   focus: Focus;
-  exclude: string;
+  allergies: Allergen[];
+  avoid: string[];
   assumeStaples: boolean;
 }
 

@@ -1,3 +1,4 @@
+import { ALLERGENS } from '../data/allergens';
 import { STAPLES } from '../data/recipes';
 import type { Focus, Goals, Ingredient, MealType, Nutrition, PantryItem, Recipe } from '../types';
 
@@ -131,20 +132,66 @@ export function nutritionFit(n: Nutrition, target: Nutrition, focus: Focus): num
   return score;
 }
 
+// Names for the same food, so avoiding one also avoids the other.
+const SYNONYMS = [
+  ['shrimp', 'prawn'], ['cilantro', 'coriander'], ['mayo', 'mayonnaise'], ['chickpea', 'garbanzo'],
+  ['zucchini', 'courgette'], ['eggplant', 'aubergine'], ['scallion', 'green onion', 'spring onion'],
+].map((group) => group.map(normalize));
+
+function withSynonyms(term: string): string[] {
+  const t = normalize(term);
+  return SYNONYMS.find((group) => group.includes(t)) ?? [t];
+}
+
+// Returns why a food is off-limits (allergy label or "avoid list"), if it is.
+export function avoidReason(food: string, goals: Pick<Goals, 'allergies' | 'avoid'>): string | undefined {
+  const f = normalize(food);
+  for (const a of ALLERGENS) {
+    if (!goals.allergies.includes(a.id)) continue;
+    let rest = ` ${f} `;
+    for (const safe of a.safe ?? []) rest = rest.split(` ${normalize(safe)} `).join('  ');
+    if (a.keywords.some((k) => containsPhrase(rest.trim(), normalize(k)))) return a.label;
+  }
+  if (goals.avoid.flatMap(withSynonyms).some((term) => matchesName(f, term))) return 'avoid list';
+  return undefined;
+}
+
+export interface Excluded {
+  name: string;
+  reason: string;
+}
+
+export interface AdaptedRecipe {
+  ingredients: Ingredient[];
+  blocked: Excluded[];
+  skipped: Excluded[];
+  swaps: { from: string; to: string; reason: string }[];
+}
+
+// Drops ingredient options that conflict with allergies/avoid list, keeping safe alternates.
+export function adaptRecipe(recipe: Recipe, goals: Goals): AdaptedRecipe {
+  const result: AdaptedRecipe = { ingredients: [], blocked: [], skipped: [], swaps: [] };
+  for (const ing of recipe.ingredients) {
+    const options = [ing.name, ...ing.alts];
+    const allowed = options.filter((o) => !avoidReason(o, goals));
+    if (allowed.length === options.length) {
+      result.ingredients.push(ing);
+      continue;
+    }
+    const reason = avoidReason(ing.name, goals) ?? avoidReason(options.find((o) => avoidReason(o, goals))!, goals)!;
+    if (allowed.length === 0) {
+      (ing.optional ? result.skipped : result.blocked).push({ name: ing.name, reason });
+      continue;
+    }
+    result.ingredients.push({ name: allowed[0], alts: allowed.slice(1), optional: ing.optional });
+    if (allowed[0] !== ing.name) result.swaps.push({ from: ing.name, to: allowed[0], reason });
+  }
+  return result;
+}
+
 export function fitsDiet(recipe: Recipe, goals: Goals): boolean {
   if (goals.diet !== 'any' && !recipe.diets.includes(goals.diet)) return false;
-  if (goals.glutenFree && !recipe.diets.includes('gluten-free')) return false;
-  if (goals.dairyFree && !recipe.diets.includes('dairy-free')) return false;
-  const excluded = goals.exclude
-    .split(',')
-    .map((s) => normalize(s))
-    .filter(Boolean);
-  if (excluded.length === 0) return true;
-  return !recipe.ingredients.some(
-    (ing) =>
-      !ing.optional &&
-      excluded.some((ex) => containsPhrase(normalize(ing.name), ex) || containsPhrase(ex, normalize(ing.name))),
-  );
+  return adaptRecipe(recipe, goals).blocked.length === 0;
 }
 
 export interface IngredientStatus {
@@ -162,6 +209,8 @@ export interface Suggestion {
   fit: number;
   score: number;
   useSoon: PantryItem[];
+  skipped: Excluded[];
+  swaps: AdaptedRecipe['swaps'];
 }
 
 export function scoreRecipe(
@@ -174,8 +223,10 @@ export function scoreRecipe(
   const have: IngredientStatus[] = [];
   const missing: IngredientStatus[] = [];
   const optional: IngredientStatus[] = [];
-  for (const ingredient of recipe.ingredients) {
-    const item = findMatch(ingredient, inventory);
+  const adapted = adaptRecipe(recipe, goals);
+  const usable = inventory.filter((i) => !avoidReason(i.name, goals));
+  for (const ingredient of adapted.ingredients) {
+    const item = findMatch(ingredient, usable);
     const staple = !item && goals.assumeStaples && isStaple(ingredient);
     const status = { ingredient, item, staple };
     if (ingredient.optional) optional.push(status);
@@ -189,5 +240,5 @@ export function scoreRecipe(
     .map((s) => s.item)
     .filter((i): i is PantryItem => !!i && isUseSoon(i, today));
   const score = 0.6 * coverage + 0.4 * fit + (useSoon.length > 0 ? 0.05 : 0);
-  return { recipe, have, missing, optional, coverage, fit, score, useSoon };
+  return { recipe, have, missing, optional, coverage, fit, score, useSoon, skipped: adapted.skipped, swaps: adapted.swaps };
 }

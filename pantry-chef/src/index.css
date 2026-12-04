@@ -122,6 +122,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .pill { font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--bg); color: var(--muted); font-weight: 600; }
 .pill.good { background: var(--brand-soft); color: var(--brand-dark); }
 .pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.info { background: #e8f0fe; color: #1a56db; }
+.ingredients .skipped { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.4rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid var(--border); background: white; border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.88rem; font-weight: 500; }
+button.chip:hover { border-color: var(--brand); }
+.chip.active { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+.chip.removable { background: var(--bg); padding: 0.2rem 0.3rem 0.2rem 0.8rem; }
 .macros { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.88rem; color: var(--muted); }
 .macros strong { color: var(--text); }
 .ingredients { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.88rem; }

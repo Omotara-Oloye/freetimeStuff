@@ -54,6 +54,7 @@ export default function App() {
         {tab === 'kitchen' && (
           <KitchenTab
             inventory={inventory}
+            goals={goals}
             setInventory={setInventory}
             shopping={shopping}
             setShopping={setShopping}
