@@ -61,7 +61,12 @@ export function daysUntil(date: string | undefined, today = new Date()): number 
 
 export function isUseSoon(item: PantryItem, today = new Date()): boolean {
   const days = daysUntil(item.expires, today);
-  return days !== undefined && days <= 3;
+  return days !== undefined && days >= 0 && days <= 3;
+}
+
+export function isExpired(item: PantryItem, today = new Date()): boolean {
+  const days = daysUntil(item.expires, today);
+  return days !== undefined && days < 0;
 }
 
 export function mealTarget(goals: Goals, planned: Nutrition[], mealType?: MealType): Nutrition {
@@ -224,7 +229,7 @@ export function scoreRecipe(
   const missing: IngredientStatus[] = [];
   const optional: IngredientStatus[] = [];
   const adapted = adaptRecipe(recipe, goals);
-  const usable = inventory.filter((i) => !avoidReason(i.name, goals));
+  const usable = inventory.filter((i) => !avoidReason(i.name, goals) && !isExpired(i, today));
   for (const ingredient of adapted.ingredients) {
     const item = findMatch(ingredient, usable);
     const staple = !item && goals.assumeStaples && isStaple(ingredient);

@@ -56,6 +56,14 @@ describe('scoreRecipe', () => {
     const s = scoreRecipe(recipe('edamame-snack'), inv, DEFAULT_GOALS, target);
     expect(s.useSoon).toHaveLength(1);
   });
+  it('ignores expired items', () => {
+    const past = new Date();
+    past.setDate(past.getDate() - 2);
+    const inv = [item('Edamame', { expires: past.toISOString().slice(0, 10) })];
+    const s = scoreRecipe(recipe('edamame-snack'), inv, DEFAULT_GOALS, target);
+    expect(s.useSoon).toHaveLength(0);
+    expect(s.missing.map((m) => m.ingredient.name)).toContain('edamame');
+  });
 });
 
 describe('nutrition', () => {
