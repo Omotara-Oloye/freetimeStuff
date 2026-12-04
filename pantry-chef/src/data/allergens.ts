@@ -28,7 +28,7 @@ export const ALLERGENS: AllergenInfo[] = [
   {
     id: 'gluten',
     label: 'Gluten / wheat',
-    keywords: ['wheat', 'flour', 'bread', 'pasta', 'spaghetti', 'penne', 'noodle', 'tortilla', 'flatbread', 'pita', 'naan', 'bagel', 'sourdough', 'pizza dough', 'granola', 'couscous', 'barley', 'soy sauce', 'breadcrumb', 'cracker'],
+    keywords: ['wheat', 'flour', 'bread', 'pasta', 'spaghetti', 'penne', 'noodle', 'tortilla', 'flatbread', 'pita', 'naan', 'bagel', 'sourdough', 'pizza dough', 'granola', 'couscous', 'barley', 'farro', 'spelt', 'rye', 'bulgur', 'semolina', 'seitan', 'soy sauce', 'breadcrumb', 'cracker'],
     safe: ['pasta sauce', 'rice noodle', 'corn tortilla', 'almond flour', 'coconut flour', 'gluten free', 'chickpea pasta'],
   },
   { id: 'fish', label: 'Fish', keywords: ['fish', 'salmon', 'tuna', 'cod', 'tilapia', 'haddock', 'trout', 'sardine', 'anchovy', 'mackerel'] },

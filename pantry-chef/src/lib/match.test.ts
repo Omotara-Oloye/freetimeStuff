@@ -95,6 +95,7 @@ describe('allergies and avoid list', () => {
     const gluten = goals({ allergies: ['gluten'] });
     expect(avoidReason('Soy sauce', gluten)).toBe('Gluten / wheat');
     expect(avoidReason('Tamari', gluten)).toBeUndefined();
+    expect(avoidReason('Farro', gluten)).toBe('Gluten / wheat');
     expect(avoidReason('Pasta sauce', gluten)).toBeUndefined();
     const nuts = goals({ allergies: ['tree-nut'] });
     expect(avoidReason('Almond butter', nuts)).toBe('Tree nuts');
