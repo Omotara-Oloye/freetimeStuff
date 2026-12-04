@@ -13,8 +13,28 @@ export function useLocalStorage<T>(key: string, initial: T) {
     }
   });
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Storage blocked or full: keep working in memory.
+    }
   }, [key, value]);
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key !== key || e.newValue === null) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        const isPlainObject = initial !== null && typeof initial === 'object' && !Array.isArray(initial);
+        setValue(isPlainObject ? { ...initial, ...parsed } : parsed);
+      } catch {
+        // Ignore malformed values written elsewhere.
+      }
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+    // initial is only used as a fallback shape
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return [value, setValue] as const;
 }
 
