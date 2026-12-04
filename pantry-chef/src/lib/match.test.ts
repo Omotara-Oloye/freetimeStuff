@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_GOALS } from '../data/defaults';
 import { RECIPES } from '../data/recipes';
 import type { Goals, PantryItem } from '../types';
-import { avoidReason, fitsDiet, itemMatches, mealTarget, normalize, nutritionFit, scoreRecipe } from './match';
+import { avoidReason, fitsDiet, itemMatches, matchedOption, mealTarget, normalize, nutritionFit, scoreRecipe } from './match';
 
 const item = (name: string, extra: Partial<PantryItem> = {}): PantryItem => ({ id: name, name, location: 'pantry', ...extra });
 const recipe = (id: string) => RECIPES.find((r) => r.id === id)!;
@@ -132,5 +132,11 @@ describe('allergies and avoid list', () => {
 
     const roast = scoreRecipe(recipe('sheet-pan-salmon'), [item('Sweet potatoes')], goals({ avoid: ['sweet potato'] }), target);
     expect(roast.missing.map((m) => m.ingredient.name)).toContain('potato');
+  });
+
+  it('reports which alternate an item matched', () => {
+    const milk = { name: 'almond milk', alts: ['oat milk'], optional: false };
+    expect(matchedOption('Oat Milk (Unsweetened)', milk)).toBe('oat milk');
+    expect(matchedOption('Tamari roasted almonds', { name: 'tamari', alts: [], optional: false })).toBe('tamari');
   });
 });

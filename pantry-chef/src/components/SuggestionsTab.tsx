@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ALLERGENS } from '../data/allergens';
-import { fitsDiet, mealTarget, normalize, scoreRecipe, sumNutrition, type Suggestion } from '../lib/match';
+import { fitsDiet, matchedOption, mealTarget, scoreRecipe, sumNutrition, type Suggestion } from '../lib/match';
 import type { Goals, MealType, Nutrition, PantryItem, PlannedMeal, Recipe } from '../types';
 
 type SortKey = 'best' | 'coverage' | 'fit' | 'protein' | 'calories';
@@ -51,12 +51,10 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
   const [shopped, setShopped] = useState(false);
   const { recipe } = s;
   const required = s.have.length + s.missing.length;
-  // Name the on-hand item only when it is that food (e.g. "oat milk"), not a product that merely contains it.
+  // Name the option the on-hand item actually matched (e.g. oat milk rather than the first allowed alternate).
   const swapTo = (to: string) => {
     const st = [...s.have, ...s.optional].find((x) => x.ingredient.name === to);
-    const item = st?.item && normalize(st.item.name);
-    const isThatFood = item && [st.ingredient.name, ...st.ingredient.alts].some((n) => ` ${item}`.endsWith(` ${normalize(n)}`));
-    return isThatFood ? st.item!.name.toLowerCase() : to;
+    return (st?.item && matchedOption(st.item.name, st.ingredient)) ?? to;
   };
   return (
     <article className="card recipe">

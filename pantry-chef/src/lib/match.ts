@@ -44,6 +44,12 @@ export function itemMatches(itemName: string, ingredient: Ingredient): boolean {
   return [ingredient.name, ...ingredient.alts].some((n) => matchesName(item, normalize(n)));
 }
 
+// The ingredient option (canonical name or alternate) that an inventory item satisfies.
+export function matchedOption(itemName: string, ingredient: Ingredient): string | undefined {
+  const item = normalize(itemName);
+  return [ingredient.name, ...ingredient.alts].find((n) => matchesName(item, normalize(n)));
+}
+
 export function findMatch(ingredient: Ingredient, inventory: PantryItem[]): PantryItem | undefined {
   return inventory.find((item) => itemMatches(item.name, ingredient));
 }
