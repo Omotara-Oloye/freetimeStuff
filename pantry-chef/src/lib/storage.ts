@@ -1,34 +1,31 @@
 import { useEffect, useState } from 'react';
 
+function read<T>(key: string, initial: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return initial;
+    const parsed = JSON.parse(raw);
+    const isPlainObject = initial !== null && typeof initial === 'object' && !Array.isArray(initial);
+    return isPlainObject ? { ...initial, ...parsed } : parsed;
+  } catch {
+    return initial;
+  }
+}
+
 export function useLocalStorage<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return initial;
-      const parsed = JSON.parse(raw);
-      const isPlainObject = initial !== null && typeof initial === 'object' && !Array.isArray(initial);
-      return isPlainObject ? { ...initial, ...parsed } : parsed;
-    } catch {
-      return initial;
-    }
-  });
+  const [value, setValue] = useState<T>(() => read(key, initial));
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const raw = JSON.stringify(value);
+      if (localStorage.getItem(key) !== raw) localStorage.setItem(key, raw);
     } catch {
       // Storage blocked or full: keep working in memory.
     }
   }, [key, value]);
   useEffect(() => {
+    // Adopt the latest stored value (not the event's possibly stale snapshot) when another tab saves.
     const sync = (e: StorageEvent) => {
-      if (e.key !== key || e.newValue === null) return;
-      try {
-        const parsed = JSON.parse(e.newValue);
-        const isPlainObject = initial !== null && typeof initial === 'object' && !Array.isArray(initial);
-        setValue(isPlainObject ? { ...initial, ...parsed } : parsed);
-      } catch {
-        // Ignore malformed values written elsewhere.
-      }
+      if (e.key === key && localStorage.getItem(key) !== null) setValue(read(key, initial));
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
