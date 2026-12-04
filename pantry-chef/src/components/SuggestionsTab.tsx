@@ -51,6 +51,8 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
   const [shopped, setShopped] = useState(false);
   const { recipe } = s;
   const required = s.have.length + s.missing.length;
+  const swapTo = (to: string) =>
+    [...s.have, ...s.optional].find((st) => st.ingredient.name === to)?.item?.name.toLowerCase() ?? to;
   return (
     <article className="card recipe">
       <div className="recipe-head">
@@ -72,7 +74,7 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         {s.useSoon.length > 0 && <span className="pill warn">Uses expiring: {s.useSoon.map((i) => i.name.toLowerCase()).join(', ')}</span>}
         {s.swaps.map((sw) => (
           <span key={sw.from} className="pill info" title={`Swapped because of: ${sw.reason}`}>
-            Swap: {sw.from} → {sw.to}
+            Swap: {sw.from} → {swapTo(sw.to)}
           </span>
         ))}
       </div>
@@ -108,7 +110,7 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
       {open && (s.swaps.length > 0 || s.skipped.length > 0) && (
         <p className="step-note">
           {[
-            ...s.swaps.map((sw) => `Use ${sw.to} instead of ${sw.from}.`),
+            ...s.swaps.map((sw) => `Use ${swapTo(sw.to)} instead of ${sw.from}.`),
             ...s.skipped.map((sk) => `Leave out the ${sk.name}.`),
           ].join(' ')}
         </p>
