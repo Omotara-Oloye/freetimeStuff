@@ -105,6 +105,14 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         ))}
       </ul>
 
+      {open && (s.swaps.length > 0 || s.skipped.length > 0) && (
+        <p className="step-note">
+          {[
+            ...s.swaps.map((sw) => `Use ${sw.to} instead of ${sw.from}.`),
+            ...s.skipped.map((sk) => `Leave out the ${sk.name}.`),
+          ].join(' ')}
+        </p>
+      )}
       {open && (
         <ol className="steps">
           {recipe.steps.map((step, i) => (
