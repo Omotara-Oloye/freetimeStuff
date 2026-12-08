@@ -50,14 +50,21 @@ export function matchedOption(itemName: string, ingredient: Ingredient): string 
   return [ingredient.name, ...ingredient.alts].find((n) => matchesName(item, normalize(n)));
 }
 
-// Prefers items that are the food itself ("cherry tomatoes", not "tomato paste"), then the soonest to expire.
+// Words that, after an ingredient's name, mean a processed product rather than the food itself.
+const PRODUCT_WORDS = new Set(
+  ['paste', 'sauce', 'soup', 'juice', 'powder', 'chip', 'bar', 'puree', 'ketchup', 'seasoning', 'flavored', 'flavoured'].map(normalize),
+);
+
+// Prefers the food itself ("salmon fillets", not "tomato paste"), then the soonest to expire.
 export function findMatch(ingredient: Ingredient, inventory: PantryItem[]): PantryItem | undefined {
   const options = [ingredient.name, ...ingredient.alts].map(normalize);
-  const rank = (i: PantryItem) => {
-    const name = ` ${normalize(i.name)}`;
-    const isFood = options.some((o) => name.endsWith(` ${o}`));
-    return (isFood ? 0 : 1e6) + (daysUntil(i.expires) ?? 1e5);
-  };
+  const isProduct = (name: string) =>
+    options.every((o) => {
+      const at = ` ${name} `.indexOf(` ${o} `);
+      if (at < 0) return true;
+      return name.slice(at + o.length).split(' ').some((w) => PRODUCT_WORDS.has(w));
+    });
+  const rank = (i: PantryItem) => (isProduct(normalize(i.name)) ? 1e6 : 0) + (daysUntil(i.expires) ?? 1e5);
   return inventory
     .filter((item) => itemMatches(item.name, ingredient))
     .reduce<PantryItem | undefined>((best, i) => (!best || rank(i) < rank(best) ? i : best), undefined);

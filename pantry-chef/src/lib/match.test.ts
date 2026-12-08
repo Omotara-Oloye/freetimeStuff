@@ -157,4 +157,12 @@ describe('allergies and avoid list', () => {
     expect(findMatch(tomato, [paste, fresh])?.name).toBe('Cherry tomatoes');
     expect(findMatch(tomato, [paste])?.name).toBe('Tomato paste');
   });
+
+  it('prefers the expiring lot even when its name has extra words', () => {
+    const salmon = { name: 'salmon', alts: [], optional: false };
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 1);
+    const iso = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+    expect(findMatch(salmon, [item('Frozen salmon'), item('Salmon fillets', { expires: iso })])?.name).toBe('Salmon fillets');
+  });
 });
