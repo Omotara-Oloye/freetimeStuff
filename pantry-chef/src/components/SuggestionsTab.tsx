@@ -87,8 +87,10 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
       <ul className="ingredients">
         {s.have.map(({ ingredient, item, staple }) => (
           <li key={ingredient.name} className="have">
-            ✓ {ingredient.name}
-            {item && item.name.toLowerCase() !== ingredient.name ? <span className="muted"> ({item.name})</span> : null}
+            ✓ {item ? (matchedOption(item.name, ingredient) ?? ingredient.name) : ingredient.name}
+            {item && item.name.toLowerCase() !== (matchedOption(item.name, ingredient) ?? ingredient.name) ? (
+              <span className="muted"> ({item.name})</span>
+            ) : null}
             {staple ? <span className="muted"> (staple)</span> : null}
           </li>
         ))}
@@ -100,7 +102,7 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         ))}
         {s.optional.map(({ ingredient, item }) => (
           <li key={ingredient.name} className={item ? 'have optional' : 'optional'}>
-            {item ? '✓' : '○'} {ingredient.name} <span className="muted">(optional)</span>
+            {item ? '✓' : '○'} {item ? (matchedOption(item.name, ingredient) ?? ingredient.name) : ingredient.name} <span className="muted">(optional)</span>
           </li>
         ))}
         {s.skipped.map(({ name, reason }) => (
