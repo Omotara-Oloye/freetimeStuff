@@ -50,12 +50,17 @@ export function matchedOption(itemName: string, ingredient: Ingredient): string 
   return [ingredient.name, ...ingredient.alts].find((n) => matchesName(item, normalize(n)));
 }
 
-// Prefers the matching item that expires soonest, so it gets used up first.
+// Prefers items that are the food itself ("cherry tomatoes", not "tomato paste"), then the soonest to expire.
 export function findMatch(ingredient: Ingredient, inventory: PantryItem[]): PantryItem | undefined {
-  const expiry = (i: PantryItem) => daysUntil(i.expires) ?? Infinity;
+  const options = [ingredient.name, ...ingredient.alts].map(normalize);
+  const rank = (i: PantryItem) => {
+    const name = ` ${normalize(i.name)}`;
+    const isFood = options.some((o) => name.endsWith(` ${o}`));
+    return (isFood ? 0 : 1e6) + (daysUntil(i.expires) ?? 1e5);
+  };
   return inventory
     .filter((item) => itemMatches(item.name, ingredient))
-    .reduce<PantryItem | undefined>((best, i) => (!best || expiry(i) < expiry(best) ? i : best), undefined);
+    .reduce<PantryItem | undefined>((best, i) => (!best || rank(i) < rank(best) ? i : best), undefined);
 }
 
 export function isStaple(ingredient: Ingredient): boolean {

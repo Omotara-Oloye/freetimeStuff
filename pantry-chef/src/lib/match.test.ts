@@ -149,4 +149,12 @@ describe('allergies and avoid list', () => {
     const lots = [item('Edamame later', { expires: inDays(4) }), item('Edamame soon', { expires: inDays(3) })];
     expect(findMatch({ name: 'edamame', alts: [], optional: false }, lots)?.name).toBe('Edamame soon');
   });
+
+  it('prefers the food itself over a product that contains it', () => {
+    const tomato = { name: 'tomato', alts: [], optional: false };
+    const paste = item('Tomato paste', { expires: '2000-01-01' });
+    const fresh = item('Cherry tomatoes');
+    expect(findMatch(tomato, [paste, fresh])?.name).toBe('Cherry tomatoes');
+    expect(findMatch(tomato, [paste])?.name).toBe('Tomato paste');
+  });
 });
