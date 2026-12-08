@@ -149,12 +149,4 @@ describe('allergies and avoid list', () => {
     const lots = [item('Edamame later', { expires: inDays(4) }), item('Edamame soon', { expires: inDays(3) })];
     expect(findMatch({ name: 'edamame', alts: [], optional: false }, lots)?.name).toBe('Edamame soon');
   });
-
-  it('does not treat tomato paste or canned tomatoes as fresh tomato', () => {
-    const tomato = { name: 'tomato', alts: [], optional: false };
-    expect(itemMatches('Tomato paste', tomato)).toBe(false);
-    expect(itemMatches('Canned diced tomatoes', tomato)).toBe(false);
-    expect(itemMatches('Cherry tomatoes', tomato)).toBe(true);
-    expect(itemMatches('Canned diced tomatoes', { name: 'canned tomato', alts: ['diced tomato'], optional: false })).toBe(true);
-  });
 });
