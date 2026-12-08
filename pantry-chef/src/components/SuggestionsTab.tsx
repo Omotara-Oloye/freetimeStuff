@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ALLERGENS } from '../data/allergens';
-import { fitsDiet, matchedOption, mealTarget, scoreRecipe, sumNutrition, type Suggestion } from '../lib/match';
+import { fitsDiet, matchedOption, mealTarget, normalize, scoreRecipe, sumNutrition, type IngredientStatus, type Suggestion } from '../lib/match';
 import type { Goals, MealType, Nutrition, PantryItem, PlannedMeal, Recipe } from '../types';
 
 type SortKey = 'best' | 'coverage' | 'fit' | 'protein' | 'calories';
@@ -56,6 +56,17 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
     const st = [...s.have, ...s.optional].find((x) => x.ingredient.name === to);
     return (st?.item && matchedOption(st.item.name, st.ingredient)) ?? to;
   };
+  // What each on-hand item stands in for, so the steps (written for the recipe's main ingredient) still make sense.
+  const used = (st: IngredientStatus) => (st.item && matchedOption(st.item.name, st.ingredient)) ?? st.ingredient.name;
+  const original = (st: IngredientStatus) => s.swaps.find((sw) => sw.to === st.ingredient.name)?.from ?? st.ingredient.name;
+  const subs = [...s.have, ...s.optional].filter((st) => st.item && used(st) !== original(st));
+  const notes = [
+    ...subs.map((st) => `Use ${used(st)} instead of ${original(st)}.`),
+    ...s.swaps
+      .filter((sw) => !subs.some((st) => st.ingredient.name === sw.to))
+      .map((sw) => `Use ${sw.to} instead of ${sw.from}.`),
+    ...s.skipped.map((sk) => `Leave out the ${sk.name}.`),
+  ];
   return (
     <article className="card recipe">
       <div className="recipe-head">
@@ -85,13 +96,15 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
       <Macros n={recipe.nutrition} />
 
       <ul className="ingredients">
-        {s.have.map(({ ingredient, item, staple }) => (
-          <li key={ingredient.name} className="have">
-            ✓ {item ? (matchedOption(item.name, ingredient) ?? ingredient.name) : ingredient.name}
-            {item && item.name.toLowerCase() !== (matchedOption(item.name, ingredient) ?? ingredient.name) ? (
-              <span className="muted"> ({item.name})</span>
+        {s.have.map((st) => (
+          <li key={st.ingredient.name} className="have">
+            ✓ {used(st)}
+            {subs.includes(st) ? (
+              <span className="muted"> (instead of {original(st)})</span>
+            ) : st.item && normalize(st.item.name) !== normalize(used(st)) ? (
+              <span className="muted"> ({st.item.name})</span>
             ) : null}
-            {staple ? <span className="muted"> (staple)</span> : null}
+            {st.staple ? <span className="muted"> (staple)</span> : null}
           </li>
         ))}
         {s.missing.map(({ ingredient }) => (
@@ -100,9 +113,10 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
             {ingredient.alts.length ? <span className="muted"> or {ingredient.alts.slice(0, 2).join(' / ')}</span> : null}
           </li>
         ))}
-        {s.optional.map(({ ingredient, item }) => (
-          <li key={ingredient.name} className={item ? 'have optional' : 'optional'}>
-            {item ? '✓' : '○'} {item ? (matchedOption(item.name, ingredient) ?? ingredient.name) : ingredient.name} <span className="muted">(optional)</span>
+        {s.optional.map((st) => (
+          <li key={st.ingredient.name} className={st.item ? 'have optional' : 'optional'}>
+            {st.item ? '✓' : '○'} {used(st)}{' '}
+            <span className="muted">{subs.includes(st) ? `(optional, instead of ${original(st)})` : '(optional)'}</span>
           </li>
         ))}
         {s.skipped.map(({ name, reason }) => (
@@ -112,14 +126,7 @@ function RecipeCard({ s, onPlan, onShop }: { s: Suggestion; onPlan: () => void; 
         ))}
       </ul>
 
-      {open && (s.swaps.length > 0 || s.skipped.length > 0) && (
-        <p className="step-note">
-          {[
-            ...s.swaps.map((sw) => `Use ${swapTo(sw.to)} instead of ${sw.from}.`),
-            ...s.skipped.map((sk) => `Leave out the ${sk.name}.`),
-          ].join(' ')}
-        </p>
-      )}
+      {open && notes.length > 0 && <p className="step-note">{notes.join(' ')}</p>}
       {open && (
         <ol className="steps">
           {recipe.steps.map((step, i) => (
