@@ -31,7 +31,8 @@ const COMPOUNDS = [
   'peanut butter', 'almond butter', 'nut butter', 'apple butter', 'coconut milk', 'almond milk', 'oat milk',
   'soy milk', 'rice milk', 'cottage cheese', 'cream cheese', 'chicken broth', 'chicken stock', 'beef broth',
   'beef stock', 'cauliflower rice', 'rice vinegar', 'rice noodle', 'egg noodle', 'coconut oil', 'sesame oil',
-  'chili oil', 'garlic powder', 'onion powder', 'protein powder', 'baking powder', 'peanut oil',
+  'chili oil', 'tomato paste', 'tomato sauce', 'tomato soup', 'canned tomato', 'diced tomato', 'crushed tomato',
+  'sun dried tomato', 'garlic powder', 'onion powder', 'protein powder', 'baking powder', 'peanut oil',
 ].map(normalize);
 
 function matchesName(item: string, needle: string): boolean {
