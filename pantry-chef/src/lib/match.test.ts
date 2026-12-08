@@ -153,6 +153,7 @@ describe('allergies and avoid list', () => {
   it('prefers the food itself over a product that contains it', () => {
     const tomato = { name: 'tomato', alts: [], optional: false };
     const paste = item('Tomato paste', { expires: '2000-01-01' });
+    expect(findMatch(tomato, [item('Tomato concentrate', { expires: '2000-01-01' }), item('Cherry tomatoes')])?.name).toBe('Cherry tomatoes');
     const fresh = item('Cherry tomatoes');
     expect(findMatch(tomato, [paste, fresh])?.name).toBe('Cherry tomatoes');
     expect(findMatch(tomato, [paste])?.name).toBe('Tomato paste');

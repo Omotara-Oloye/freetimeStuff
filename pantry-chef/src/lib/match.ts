@@ -52,7 +52,8 @@ export function matchedOption(itemName: string, ingredient: Ingredient): string 
 
 // Words that, after an ingredient's name, mean a processed product rather than the food itself.
 const PRODUCT_WORDS = new Set(
-  ['paste', 'sauce', 'soup', 'juice', 'powder', 'chip', 'bar', 'puree', 'ketchup', 'seasoning', 'flavored', 'flavoured'].map(normalize),
+  ['paste', 'sauce', 'soup', 'juice', 'powder', 'chip', 'bar', 'puree', 'ketchup', 'seasoning', 'flavored', 'flavoured', 'concentrate',
+    'extract', 'jam', 'spread', 'dip'].map(normalize),
 );
 
 // Prefers the food itself ("salmon fillets", not "tomato paste"), then the soonest to expire.
