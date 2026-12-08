@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_GOALS } from '../data/defaults';
 import { RECIPES } from '../data/recipes';
 import type { Goals, PantryItem } from '../types';
-import { avoidReason, fitsDiet, itemMatches, matchedOption, mealTarget, normalize, nutritionFit, scoreRecipe } from './match';
+import { avoidReason, findMatch, fitsDiet, itemMatches, matchedOption, mealTarget, normalize, nutritionFit, scoreRecipe } from './match';
 
 const item = (name: string, extra: Partial<PantryItem> = {}): PantryItem => ({ id: name, name, location: 'pantry', ...extra });
 const recipe = (id: string) => RECIPES.find((r) => r.id === id)!;
@@ -138,5 +138,15 @@ describe('allergies and avoid list', () => {
     const milk = { name: 'almond milk', alts: ['oat milk'], optional: false };
     expect(matchedOption('Oat Milk (Unsweetened)', milk)).toBe('oat milk');
     expect(matchedOption('Tamari roasted almonds', { name: 'tamari', alts: [], optional: false })).toBe('tamari');
+  });
+
+  it('uses the soonest-expiring lot when several match', () => {
+    const inDays = (n: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const lots = [item('Edamame later', { expires: inDays(4) }), item('Edamame soon', { expires: inDays(3) })];
+    expect(findMatch({ name: 'edamame', alts: [], optional: false }, lots)?.name).toBe('Edamame soon');
   });
 });
